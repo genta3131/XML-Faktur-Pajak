@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f6f7f6">
 <title>XML Faktur Toolkit</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=8">
+<link rel="stylesheet" href="assets/style.css?v=10">
 <script>
 (function(){try{var t=localStorage.getItem('theme');if(!t){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){}});
 </script>
@@ -43,9 +43,10 @@
             <span>File XML faktur</span>
             <input type="file" id="check-xml" accept=".xml" multiple>
             <small class="file-info" id="check-xml-info"></small>
+            <small class="drop-hint">atau tarik file XML ke sini</small>
         </label>
 
-        <label for="check-lines">Nomor baris bermasalah (opsional — kosongkan untuk cek otomatis)</label>
+        <label for="check-lines">Nomor baris bermasalah (opsional - kosongkan untuk cek otomatis)</label>
         <textarea id="check-lines" rows="5" placeholder="Kosongkan untuk cek semua baris otomatis&#10;atau isi nomor baris: 12, 6024, 700"></textarea>
 
         <button class="btn" id="check-run">Proses</button>
@@ -152,6 +153,7 @@
             <span>File XML faktur</span>
             <input type="file" id="convert-xml" accept=".xml" multiple>
             <small class="file-info" id="convert-xml-info"></small>
+            <small class="drop-hint">atau tarik file XML ke sini</small>
         </label>
 
         <button class="btn" id="convert-run">Konversi ke Excel</button>
@@ -215,6 +217,6 @@
 </footer>
 
 <script src="assets/escape.js?v=8"></script>
-<script src="assets/app.js?v=11"></script>
+<script src="assets/app.js?v=14"></script>
 </body>
 </html>

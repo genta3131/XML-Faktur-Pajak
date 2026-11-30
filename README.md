@@ -18,10 +18,10 @@ Tidak ada instalasi, tidak ada migrasi data. `START.bat` mencari PHP berurutan: 
 ```
 XML-V3.4/
 ├─ app/
-│  ├─ index.php          # UI utama
+│  ├─ index.php          # UI utama (4 tab)
 │  ├─ api.php            # Endpoint JSON
 │  ├─ download.php       # Unduh hasil (GC >1 jam)
-│  ├─ history.php        # Riwayat file hasil
+│  ├─ history.php        # Riwayat + hapus file hasil
 │  ├─ assets/            # app.js, escape.js, style.css, icon.svg
 │  └─ tmp/               # File sementara (auto-dibuat saat runtime)
 ├─ src/
@@ -41,6 +41,17 @@ XML-V3.4/
 └─ composer.json / composer.lock / phpunit.xml.dist / php.ini
 ```
 
+## Alur Pemakaian
+
+| Tab | Input | Hasil |
+|-----|-------|-------|
+| Cek baris | 1 atau banyak XML (`multiple`) | Baris bermasalah, edit RefDesc, CSV, XML revisi |
+| Cocokkan | 1 XML + master Excel | Revisi RefDesc dari master, backup `.bak.xml` |
+| XML ke Excel | 1 atau banyak XML (`multiple`) | File `.xlsx` per XML |
+| Takeout by Invoice | 1 XML | Data invoice / CSV baris bermasalah |
+
+Mode batch aktif otomatis saat memilih **lebih dari satu file** di Tab 1 dan Tab 3. Di dialog Windows, pilih banyak dengan `Ctrl+klik` atau `Shift+klik`; label akan menampilkan `N file dipilih: …`.
+
 ## Perubahan v3.4
 
 Ringkasan yang sudah terpasang (detail: [`CHANGELOG.md`](CHANGELOG.md) bagian `[v3.4]`):
@@ -56,6 +67,8 @@ Ringkasan yang sudah terpasang (detail: [`CHANGELOG.md`](CHANGELOG.md) bagian `[
 | GC `app/tmp/` | Scan penuh tiap request | Di-throttle, maks sekali per 60 detik |
 | Riwayat | Halaman dasar | Ikut design system + dark mode |
 | Test | Line number hardcoded | 48 test PHPUnit + fixtures |
+
+Tambah setelah rilis v3.4: hapus file per baris & "hapus semua" di halaman riwayat, dan label jumlah file untuk mode batch.
 
 Belum dikerjakan (masih "akan diisi" di changelog): relokasi `tmp` ke `var/tmp/`, bind `127.0.0.1`, penutupan akses `/tmp/*`. Saat ini `app/tmp/` masih di dalam docroot dan server bind `0.0.0.0`.
 
@@ -95,4 +108,5 @@ Dirancang untuk pemakaian lokal. Login, CSRF, auth, dan rate limiting **tidak** 
 - File hasil dihapus otomatis setelah 1 jam.
 
 ## Lisensi
+
 

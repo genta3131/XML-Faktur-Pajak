@@ -328,6 +328,9 @@ label {
 }
 
 .file-field span { display: block; margin-bottom: var(--space-1); }
+.file-field { border-radius: var(--radius-md); transition: outline-color .12s ease, background .12s ease; }
+.file-field.over { outline: 2px dashed var(--accent, #007bff); outline-offset: 4px; background: rgba(0, 123, 255, .06); }
+.drop-hint { display: block; margin-top: var(--space-1); color: var(--text-secondary); font-size: var(--text-sm); }
 
 input[type="file"],
 input[type="search"],

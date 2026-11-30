@@ -124,8 +124,51 @@ function bindFileInfo(inputId, infoId) {
     const input = document.getElementById(inputId);
     const info = document.getElementById(infoId);
     input.addEventListener('change', () => {
-        const f = input.files[0];
-        info.textContent = f ? `${f.name} (${formatSize(f.size)})` : '';
+        const fs = input.files;
+        if (!fs.length) {
+            info.textContent = '';
+        } else if (fs.length === 1) {
+            info.textContent = `${fs[0].name} (${formatSize(fs[0].size)})`;
+        } else {
+            info.textContent = `${fs.length} file dipilih: ` + Array.from(fs, f => f.name).join(', ');
+        }
+    });
+}
+
+// Terima file lewat drag & drop ke area file-field (input tetap dipakai apa adanya).
+function bindDropZone(inputId, extensions) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const zone = input.closest('.file-field') || input.parentElement;
+    if (!zone) return;
+
+    const carry = (fileList) => {
+        const dt = new DataTransfer();
+        let count = 0;
+        for (const f of fileList) {
+            const ok = extensions.some(ext => f.name.toLowerCase().endsWith(ext));
+            if (!ok) continue;
+            dt.items.add(f);
+            count++;
+        }
+        if (!count) return;
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        zone.classList.add('over');
+    }));
+    ['dragleave', 'dragend'].forEach(ev => zone.addEventListener(ev, e => {
+        if (e.relatedTarget && zone.contains(e.relatedTarget)) return;
+        zone.classList.remove('over');
+    }));
+    zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.classList.remove('over');
+        if (e.dataTransfer && e.dataTransfer.files.length) carry(e.dataTransfer.files);
     });
 }
 
@@ -388,6 +431,7 @@ document.getElementById('check-csv').addEventListener('click', () => {
 });
 
 bindFileInfo('check-xml', 'check-xml-info');
+bindDropZone('check-xml', ['.xml']);
 
 document.getElementById('check-run').addEventListener('click', async () => {
     const files = document.getElementById('check-xml').files;
@@ -888,6 +932,7 @@ window.addEventListener('beforeunload', e => {
 
 // ---------- TAB 3: convert ----------
 bindFileInfo('convert-xml', 'convert-xml-info');
+bindDropZone('convert-xml', ['.xml']);
 
 document.getElementById('convert-run').addEventListener('click', async () => {
     const files = document.getElementById('convert-xml').files;
