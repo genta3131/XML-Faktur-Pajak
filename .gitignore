@@ -1,4 +1,4 @@
-app/tmp/
-tmp/
-*.log
-.phpunit.cache/
+bin/
+obj/
+publish/
+*.user

@@ -1,0 +1,39 @@
+name: Windows portable
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test XML and Excel
+        run: dotnet run --project Tests -c Release
+      - name: Publish Windows x64
+        run: |
+          dotnet publish App -c Release -o publish
+          cd publish
+          test -s XML-Faktur-v4.exe
+          sha256sum XML-Faktur-v4.exe > SHA256SUMS.txt
+      - name: Release v4.0.0
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publish desktop-only XML Faktur v4.0.0')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v4.0.0 publish/XML-Faktur-v4.exe publish/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "XML Faktur Toolkit v4.0.0 • Portable Windows x64" \
+            --notes "Unduh XML-Faktur-v4.exe pada bagian Assets. Jalankan di Windows x64 tanpa instalasi PHP atau .NET. Fitur meliputi validasi XML, matching master Excel, tinjauan manual, Takeout, konversi, gabung, pisah dan perbandingan. Uji dengan salinan data sebelum penggunaan operasional. Pengujian otomatis mencakup logika XML dan Excel. Antarmuka Windows belum diuji secara manual."
+          gh release view v4.0.0 --json assets,tagName,url,isDraft
+          gh release download v4.0.0 --pattern XML-Faktur-v4.exe --dir verify
+          cmp publish/XML-Faktur-v4.exe verify/XML-Faktur-v4.exe
