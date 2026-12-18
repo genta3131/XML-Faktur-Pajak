@@ -42,13 +42,26 @@ public class Row
     public Row(Book source,XElement node,int i,int end){
         Source=source;Node=node;No=i;Start=((IXmlLineInfo)node).LineNumber;End=end;
     }
+    public bool QuoteFix => Original.Type=="National ID" &&
+        Regex.IsMatch(Original.Number,@"^'[0-9]{16}\z") && Change==null && !Removed;
+    public bool IsTin => Original.Type=="TIN";
     public void Reset(){
         Change=null;Removed=false;
         var missing=new[]{"TaxInvoiceDate","RefDesc","BuyerDocument","BuyerDocumentNumber","BuyerName"}
-            .Where(k=>string.IsNullOrWhiteSpace(Get(k))).ToArray();
+            .Where(k=>!(IsTin && k=="BuyerDocumentNumber") && string.IsNullOrWhiteSpace(Get(k))).ToArray();
         Notes=missing.Length>0?"Kosong/hilang: "+string.Join(", ",missing):"";
         if(Duplicate) Notes+=" • RefDesc ganda";
-        if(!Original.Valid) Notes+=" • Cek identitas asli";
+        var parts=Ref.Split('-',4);
+        bool malformed = parts.Length<4 || parts.Any(string.IsNullOrWhiteSpace);
+        if(malformed) Notes+=" • Format RefDesc tidak lengkap";
+        if(IsTin){
+            if(!Regex.IsMatch(Get("BuyerTin"),@"^[0-9]{16}\z") ||
+               !Regex.IsMatch(Get("BuyerIDTKU"),@"^[0-9]{22}\z"))
+                Notes+=" • Periksa format BuyerTin dan BuyerIDTKU";
+        }else if(QuoteFix) Notes+=" • Kutip di awal NIK";
+        else if(!Original.Valid) Notes+=Original.Type=="National ID"
+            ? $" • NIK harus 16 digit, ditemukan {Original.Digits.Length} karakter"
+            : " • Cek identitas asli";
         Status=Notes==""?"Valid":"Periksa";
         if(Source.Index==null)return;
         Choices=Source.Index.GetValueOrDefault((Code,Invoice))??[];
@@ -61,7 +74,18 @@ public class Row
         if(!id.Valid||!c.Reliable||Duplicate||missing.Length>0){
             Status="Periksa";Notes+=" • Periksa master / struktur";return;
         }
+        if(IsTin || malformed || QuoteFix){
+            Status="Periksa";Notes+=" • Bandingkan dengan master sebelum mengubah";return;
+        }
         Apply(id,"Cocok");
+    }
+    public void FixQuote(){
+        if(!QuoteFix)throw new InvalidDataException("Koreksi kutip tidak tersedia.");
+        Change=new(Original.Type,Original.Number[1..]); Status="Diedit";
+        Notes="Kutip awal dihapus, kolom lain tetap";
+        if(Duplicate || Ref.Split('-',4).Length<4 || string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(Get("TaxInvoiceDate"))){
+            Status="Periksa";Notes+=" • Periksa struktur atau duplikat";
+        }
     }
     public void Apply(Identity id,string status="Diedit"){
         if(!id.Valid)throw new InvalidDataException("Cek NPWP (15–16 digit) atau NIK (16 digit).");
@@ -81,6 +105,7 @@ public class Row
             var ns=copy.Name.Namespace;
             copy.SetElementValue(ns+"BuyerDocument",id.Type);
             copy.SetElementValue(ns+"BuyerDocumentNumber",id.Number);
+            if(Original.Type=="National ID" && id.Type=="National ID")return copy;
             var tin=copy.Element(ns+"BuyerTin");
             if(id.Type!="NPWP")tin?.Remove();
             else if(tin!=null)tin.Value=id.Number;

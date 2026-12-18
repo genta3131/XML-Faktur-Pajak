@@ -65,5 +65,24 @@ try{
     refused=false;try{book.Write(a.Concat(new Book(other).Rows),merged);}catch(InvalidDataException){refused=true;}
     Check(refused,"reject mixed headers");
     File.WriteAllText(other,text.Replace("\n",""));Check(new Book(other).Rows.Count==9,"single line XML");
+    var plain=new Book(xml).Rows;
+    Check(Finder.Search(plain,"3 BuyerDocumentNumber = 123 harus sama dengan 16\n3 NPWP Tidak Valid",0).Hits.SetEquals([plain[0]]),"error lines deduplicated");
+    Check(Finder.Search(plain,"1, 2\n8",2).Hits.Count==4,"invoice list includes duplicates");
+    Check(Finder.Search(plain,"C",3).Hits.Count==9,"card code");
+    Check(Finder.Search(plain,"contoh & co",0).Hits.Count==9,"customer");
+    Check(Finder.Search(plain,"C-1-1-Test",0).Hits.Single()==plain[0],"full reference");
+    Check(Finder.Search(plain,"777",0).Missing.Count==1,"missing query");
+    refused=false;try{Finder.Search(plain,"3",0);}catch(InvalidDataException){refused=true;}
+    Check(refused,"ambiguous line and invoice");
+    refused=false;try{Finder.Search(new Book(other).Rows,"1",1);}catch(InvalidDataException){refused=true;}
+    Check(refused,"single line ambiguity");
+    File.WriteAllText(other,text.Replace(">"+original+"<",">&#039;"+original+"<").Replace("<BuyerName>","<BuyerTin>0000000000000000</BuyerTin><BuyerName>"));
+    var quote=new Book(other).Rows[0];
+    Check(quote.Pending && quote.QuoteFix,"quote detection");
+    quote.FixQuote();
+    Check(quote.Result.Number==original && quote.Render().Elements().Any(x=>x.Name.LocalName=="BuyerTin"),"fix only quote");
+    quote.Reset();Check(quote.QuoteFix,"undo quote");
+    File.WriteAllText(other,text.Replace("National ID","TIN").Replace(">"+original+"<","><").Replace("<BuyerName>","<BuyerTin>1234567890123456</BuyerTin><BuyerIDTKU>1234567890123456000000</BuyerIDTKU><BuyerName>"));
+    Check(!new Book(other).Rows[0].Pending,"TIN with empty document number");
     Console.WriteLine($"{tests} checks passed");
 }finally{dir.Delete(true);}
