@@ -14,6 +14,21 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet run --project Tests -c Release
       - run: dotnet publish App -c Release -o publish
+      - name: Check Windows startup
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath .\publish\XML-Faktur-v4.exe -PassThru
+          try {
+            if (!$app.WaitForInputIdle(60000)) { throw "Startup timed out" }
+            for ($i = 0; $i -lt 40; $i++) {
+              $app.Refresh()
+              if ($app.MainWindowTitle -like "*Toolkit*4.1*") { break }
+              Start-Sleep -Milliseconds 500
+            }
+            if ($app.MainWindowTitle -notlike "*Toolkit*4.1*") { throw "Window not found" }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: XML-Faktur-v4.1

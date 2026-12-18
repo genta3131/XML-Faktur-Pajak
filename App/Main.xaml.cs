@@ -133,7 +133,7 @@ public partial class Workspace:Window
         Extra.Visibility=page is 0 or 11 or 12?Visibility.Visible:Visibility.Collapsed;
         Filters.Visibility=Table.Visibility=page is 0 or 11 or 12?Visibility.Collapsed:Visibility.Visible;
         Notice.Text=page is >=1 and <=9?"Tarik XML ke sini atau tekan Ctrl+O   •   Ctrl+F cari   •   Ctrl+C salin":"";
-        Search.Clear();Filter.ItemsSource=new[]{"Semua","Perlu ditinjau","Duplikat","Valid","Cocok","Periksa","Konflik","Kosong","Tidak ditemukan","Diedit","Disetujui","Dilewati","Dikeluarkan"};
+        Search.Clear();Filter.ItemsSource=new[]{"Semua","Perlu ditinjau","Duplikat","Lolos pemeriksaan","Diperbaiki","Disetujui","Dilewati","Dikeluarkan"};
         Filter.SelectedIndex=0;Filter.Visibility=page is not (1 or 2 or 4 or 8 or 9)?Visibility.Collapsed:Visibility.Visible;
         if(page==0 || page==12){
             if(page==0){
@@ -199,7 +199,7 @@ public partial class Workspace:Window
         else{
             var f=Filter.SelectedItem as string;
             Table.ItemsSource=rows.Where(r=>(subset==null||subset.Contains(r))&&
-                (f==null||f=="Semua"||(f=="Perlu ditinjau"&&r.Pending)||(f=="Duplikat"&&r.Duplicate)||r.Status==f)
+                (f==null||f=="Semua"||(f=="Perlu ditinjau"&&r.Pending)||(f=="Duplikat"&&r.Duplicate)||(f=="Lolos pemeriksaan" && r.Status is "Valid" or "Cocok" && r.Original==r.Result)||(f=="Diperbaiki" && r.Change!=null && r.Original!=r.Result)||r.Status==f)
                 &&(Search.Text.Length==0||Has($"{r.Ref} {r.Name} {r.Status} {r.Original} {r.FileName} {r.Master}"))).ToList();
         }
         Count.Text=$"{Table.Items.Count} tampil  ·  {rows.Count} faktur  ·  {rows.Count(r=>r.Pending)} perlu ditinjau";
@@ -286,7 +286,7 @@ public partial class Workspace:Window
                     panel.Children.Add(button);
                 }
                 if(r.QuoteFix)ActionButton("Hapus kutip awal NIK, pertahankan 16 digit",r.FixQuote);
-                if(r.IsTin)Info("TIN memakai BuyerTin dan BuyerIDTKU. Periksa dengan Tim Pajak sebelum mengubah jenis dokumen.");
+                if(r.IsTin)Info($"BuyerTin: {r.Get("BuyerTin")}   BuyerIDTKU: {r.Get("BuyerIDTKU")}\nPeriksa dengan Tim Pajak sebelum mengubah jenis dokumen.");
                 if(r.Choices.Count>0){
                     var select=new ComboBox{ItemsSource=r.Choices,SelectedIndex=r.Choices.Count==1?0:-1};
                     Info("Pilihan master. Verifikasi nomor dari sel numerik terhadap sumber asli.");panel.Children.Add(select);
@@ -340,7 +340,7 @@ public partial class Workspace:Window
                 string.Join(", ",subset.Take(10).Select(r=>r.Invoice))+(subset.Count>10?" …":"")))return;
         }
         if(page is 1 or 2 or 8 && Table.Items.Count!=rows.Count&&!Ask("Simpan seluruh faktur kecuali yang dikeluarkan, termasuk baris di luar filter?"))return;
-        if(page is 1 or 2 or 8 && rows.Any(r=>r.Pending)&&!Ask($"{rows.Count(r=>r.Pending)} faktur belum ditinjau. Tetap sertakan dengan data asli?"))return;
+        if(page is 1 or 2 or 4 or 8 && rows.Any(r=>r.Pending)&&!Ask($"{rows.Count(r=>r.Pending)} faktur belum ditinjau. Lanjutkan dengan nilai yang tampil di kolom Hasil?"))return;
         if(page==5&&rows.GroupBy(x=>x.Ref).Any(g=>g.Count()>1)&&!Ask("Ada RefDesc ganda. Tetap gabungkan semua?"))return;
         var jobs=new List<(string Name,Row[] Data)>();
         void Job(string kind,IEnumerable<Row> source){

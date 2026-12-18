@@ -64,7 +64,7 @@ try{
     var other=FileAt("other.xml");File.WriteAllText(other,text.Replace(">X<",">Y<"));
     refused=false;try{book.Write(a.Concat(new Book(other).Rows),merged);}catch(InvalidDataException){refused=true;}
     Check(refused,"reject mixed headers");
-    File.WriteAllText(other,text.Replace("\n",""));Check(new Book(other).Rows.Count==9,"single line XML");
+    File.WriteAllText(other,text.ReplaceLineEndings(""));Check(new Book(other).Rows.Count==9 && new Book(other).Rows.All(r=>r.Start==1 && r.End==1),"single line XML");
     var plain=new Book(xml).Rows;
     Check(Finder.Search(plain,"3 BuyerDocumentNumber = 123 harus sama dengan 16\n3 NPWP Tidak Valid",0).Hits.SetEquals([plain[0]]),"error lines deduplicated");
     Check(Finder.Search(plain,"1, 2\n8",2).Hits.Count==4,"invoice list includes duplicates");

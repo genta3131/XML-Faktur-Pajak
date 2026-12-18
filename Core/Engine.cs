@@ -83,7 +83,7 @@ public class Row
         if(!QuoteFix)throw new InvalidDataException("Koreksi kutip tidak tersedia.");
         Change=new(Original.Type,Original.Number[1..]); Status="Diedit";
         Notes="Kutip awal dihapus, kolom lain tetap";
-        if(Duplicate || Ref.Split('-',4).Length<4 || string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(Get("TaxInvoiceDate"))){
+        if(Duplicate || Ref.Split('-',4).Length<4 || Ref.Split('-',4).Any(string.IsNullOrWhiteSpace) || string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(Get("TaxInvoiceDate"))){
             Status="Periksa";Notes+=" • Periksa struktur atau duplikat";
         }
     }
